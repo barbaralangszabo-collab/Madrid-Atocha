@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BIM for Bridges October 2025</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --steel:#1e3a8a;
+      --orange:#f97316;
+      --bg:#f0f9ff;
+      --surface:#ffffff;
+      --slate:#0f172a;
+      --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+
+      --problem-bg:#fff7ed;
+      --problem-bd:#fdba74;
+      --problem-tx:#9a3412;
+
+      --choice-bg:#eff6ff;
+      --choice-bd:#93c5fd;
+      --choice-tx:#1e3a8a;
+
+      --wrong-bg:#fee2e2;
+      --wrong-bd:#fecaca;
+      --wrong-tx:#991b1b;
+
+      --good-bg:#dcfce7;
+      --good-bd:#a7f3d0;
+      --good-tx:#166534;
+    }
+
+    body{
+      font-family: "Archivo", sans-serif;
+      background: var(--bg);
+      color: var(--steel);
+      font-size: 1.12rem;
+      line-height: 1.7;
+    }
+
+    /* Wider + lean hero */
+    .hero{
+      height: 280px; /* wider/taller */
+      position: relative;
+      overflow: hidden;
+      border-bottom: 10px solid var(--orange);
+    }
+    .hero-overlay{
+      position:absolute; inset:0;
+      background: linear-gradient(to bottom, rgba(30,58,138,.92), rgba(30,58,138,.72), rgba(30,58,138,.22));
+      display:flex; align-items:flex-end; padding:18px 14px;
+    }
+    .hero-title{ text-shadow:0 10px 30px rgba(0,0,0,.35); }
+
+    .card{
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 14px 34px rgba(2,6,23,.08);
+    }
+
+    .nav-btn{
+      padding: 9px 14px;
+      border-radius: 14px;
+      font-weight: 900;
+      transition: all .2s ease;
+      background: white;
+      border: 2px solid #e2e8f0;
+      color: var(--slate);
+      font-size: 1.02rem;
+    }
+    .nav-btn:hover{ border-color:#93c5fd; background:#eff6ff; }
+    .nav-btn.active{ background: var(--steel); color: white; border-color: var(--steel); }
+
+    .hidden{ display:none; }
+    .fade-in{ animation: fadeIn .22s ease-out; }
+    @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+    /* Accordion */
+    details{ border: 2px solid #dbeafe; border-radius: 16px; background:white; overflow:hidden; }
+    summary{
+      cursor:pointer; user-select:none; list-style:none;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:12px 14px; font-weight:900; color: var(--slate);
+    }
+    summary::-webkit-details-marker{ display:none; }
+    .acc-icon{ font-weight:900; font-size:1.35rem; color: var(--orange); transition: transform .12s ease; }
+    details[open] .acc-icon{ transform: rotate(45deg); }
+    .acc-body{ padding:0 14px 14px; color: var(--slate); font-weight:650; }
+
+    /* Highlights */
+    .kw{
+      background:#ffedd5; color:#9a3412; padding:.05rem .38rem; border-radius:.5rem;
+      font-weight:900; border:1px solid rgba(249,115,22,.35); white-space:nowrap;
+    }
+    .ph{
+      background:#dbeafe; color:#1e3a8a; padding:.05rem .38rem; border-radius:.5rem;
+      font-weight:900; border:1px solid rgba(59,130,246,.25); white-space:nowrap;
+    }
+
+    .pill{ display:inline-block; padding:.25rem .7rem; border-radius:999px; font-weight:900; font-size:.9rem; }
+    .pill-orange{ background:#ffedd5; color:#9a3412; }
+    .pill-blue{ background:#dbeafe; color:#1e3a8a; }
+
+    .mini-header{
+      font-weight:900; text-transform:uppercase; letter-spacing:.06em; font-size:.85rem;
+      color: rgba(15,23,42,.75);
+    }
+
+    .two-col{ display:grid; grid-template-columns:1fr; gap:12px; }
+    @media (min-width: 900px){
+      .two-col{ grid-template-columns: 1.25fr .75fr; align-items:start; }
+      .sticky{ position:sticky; top:12px; }
+    }
+
+    /* Flashcards */
+    .flashcard{ perspective:1000px; width:100%; height:270px; cursor:pointer; }
+    .flash-inner{ position:relative; width:100%; height:100%; transition: transform .35s; transform-style:preserve-3d; }
+    .flipped .flash-inner{ transform: rotateY(180deg); }
+    .flash-front,.flash-back{
+      position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+      padding:16px; border-radius:16px; border:4px solid var(--steel);
+      backface-visibility:hidden; text-align:center;
+    }
+    .flash-front{ background:white; font-weight:900; font-size:1.75rem; color: var(--steel); text-transform:uppercase; line-height:1.15; }
+    .flash-back{ background: var(--orange); color:white; transform: rotateY(180deg); font-weight:900; font-size:1.24rem; line-height:1.5; }
+
+    /* Options */
+    .opt{
+      width:100%; text-align:left; padding:12px;
+      border:2px solid #e2e8f0; border-radius:14px; background:white;
+      font-weight:900; color: var(--slate); transition:.15s ease;
+    }
+    .opt:hover{ border-color:#93c5fd; background:#eff6ff; }
+    .opt.selected{
+      border-color: var(--orange);
+      box-shadow: 0 0 0 4px rgba(249,115,22,.14);
+      background: #fff7ed;
+    }
+
+    .reveal{ display:none; margin-top:10px; padding:12px; border-radius:14px; font-weight:900; }
+    .fb-good{ background: var(--good-bg); border:2px solid var(--good-bd); color: var(--good-tx); }
+    .fb-bad{ background: var(--wrong-bg); border:2px solid var(--wrong-bd); color: var(--wrong-tx); }
+
+    /* Practice */
+    .practice-shell{ border:1px solid #e2e8f0; border-radius:18px; background:white; padding:16px; }
+    .practice-instr{ border:2px solid #dbeafe; border-radius:16px; padding:12px 14px; background:#eff6ff; }
+    .practice-instr p{ margin:0; font-weight:900; color: var(--slate); }
+    .practice-example{
+      margin-top:10px; border:2px dashed #cbd5e1; border-radius:16px; padding:14px;
+      background:#f8fafc; font-family: var(--mono); font-size:1.05rem; color:#0b1220;
+    }
+    .practice-example .blank{
+      display:inline-block; padding:.08rem .55rem; border-radius:.6rem;
+      border:2px dashed rgba(249,115,22,.55); background:#fff7ed; font-weight:900; color:#9a3412;
+      font-family:"Archivo", sans-serif;
+    }
+    .opt-practice{
+      width:100%; text-align:left; padding:14px;
+      border:2px solid #e2e8f0; border-radius:16px; background:white;
+      font-weight:900; color: var(--slate); transition:.15s ease;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+    }
+    .opt-practice:hover{ border-color:#93c5fd; background:#eff6ff; }
+    .opt-tag{
+      padding:.2rem .55rem; border-radius:999px; font-size:.9rem; font-weight:900;
+      background:#f1f5f9; color: var(--slate); border:1px solid #e2e8f0; white-space:nowrap;
+    }
+
+    /* Grammar rewrite */
+    textarea{
+      width:100%; min-height:64px;
+      border:2px solid #e2e8f0; border-radius:14px;
+      padding:10px 12px; font-weight:800; color: var(--slate);
+      background:white; outline:none;
+    }
+    textarea:focus{
+      border-color:#93c5fd;
+      box-shadow:0 0 0 4px rgba(59,130,246,.12);
+    }
+    .row{
+      border:1px solid #e2e8f0; background:#ffffff; border-radius:16px; padding:12px;
+    }
+    .row .a{
+      font-family: var(--mono);
+      color: var(--slate);
+      font-weight:800;
+      font-size:1.02rem;
+    }
+    .sol{
+      display:none; margin-top:8px; padding:10px 12px; border-radius:14px; font-weight:900;
+    }
+    .sol.mono{ font-family: var(--mono); font-size: 1.02rem; }
+
+    /* Decisions */
+    .decision-card{
+      border:1px solid #e2e8f0; border-radius:18px; background:white; padding:14px;
+      box-shadow: 0 10px 26px rgba(2,6,23,.06);
+    }
+    .decision-head{
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+      padding-bottom:10px; border-bottom:1px solid #e2e8f0;
+    }
+    .decision-context{
+      font-family: var(--mono);
+      font-weight:900;
+      color:#334155;
+      font-size:.95rem;
+    }
+    .problem-box{
+      margin-top:12px;
+      border:2px solid var(--problem-bd);
+      background: var(--problem-bg);
+      border-radius:16px;
+      padding:12px 14px;
+    }
+    .problem-box .lbl{
+      font-family: var(--mono); font-weight:900; font-size:.9rem;
+      color: var(--problem-tx); text-transform:uppercase; letter-spacing:.08em;
+    }
+    .problem-box .txt{
+      margin-top:6px; font-weight:900; color: var(--slate);
+      font-size: 1.15rem;
+    }
+    .choices-box{
+      margin-top:12px;
+      border:2px solid var(--choice-bd);
+      background: var(--choice-bg);
+      border-radius:16px;
+      padding:12px;
+    }
+    .choices-box .lbl{
+      font-family: var(--mono); font-weight:900; font-size:.9rem;
+      color: var(--choice-tx); text-transform:uppercase; letter-spacing:.08em;
+      margin-bottom:8px;
+    }
+    .explain-box{
+      margin-top:12px;
+      border:2px solid #a7f3d0;
+      background:#ecfdf5;
+      border-radius:16px;
+      padding:12px 14px;
+    }
+    .explain-box .lbl{
+      font-family: var(--mono);
+      font-weight:900;
+      font-size:.9rem;
+      color:#065f46;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+    .explain-box .q{
+      margin-top:6px;
+      font-weight:900;
+      color: var(--slate);
+    }
+
+    /* Final test */
+    .q-box{
+      border:2px solid #dbeafe; background:#eff6ff; border-radius:16px; padding:12px 14px;
+    }
+    .q-box .lbl{
+      font-family: var(--mono);
+      font-weight:900; font-size:.9rem; color:#1e3a8a;
+      text-transform:uppercase; letter-spacing:.08em;
+    }
+    .q-box .qtext{
+      margin-top:6px; font-weight:900; color: var(--slate); font-size: 1.2rem;
+    }
+    .options-gap{ margin-top: 14px; }
+  </style>
+</head>
+
+<body class="pb-16">
+
+  <!-- HERO -->
+  <div class="hero">
+    <img id="hero-img" src="b2.jpg" alt="Bridge Hero" class="w-full h-full object-cover opacity-95">
+    <div class="hero-overlay">
+      <div class="w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+        <div class="hero-title">
+          <div class="text-white text-4xl md:text-5xl font-black uppercase tracking-tight">
+            BIM for Bridges <span class="text-orange-400">October 2025</span>
+          </div>
+          <div class="text-white/80 font-bold uppercase tracking-widest text-sm mt-1">
+            Engineer English Learning App
+          </div>
+        </div>
+
+        <!-- No selector; show single-article title -->
+        <div class="text-white/90 font-black text-xl md:text-2xl uppercase">
+          Madrid-Atocha (Industrialized Railway Structure)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 md:px-6 mt-4">
+
+    <!-- NAV -->
+    <nav class="flex flex-wrap gap-2 justify-center mb-4">
+      <button class="nav-btn active" data-pane="article">📄 Article</button>
+      <button class="nav-btn" data-pane="summary">🧠 Summary</button>
+      <button class="nav-btn" data-pane="vocab">📘 Keywords</button>
+      <button class="nav-btn" data-pane="practice">✍️ Practice (20)</button>
+      <button class="nav-btn" data-pane="grammar">🧩 Grammar (Passive)</button>
+      <button class="nav-btn" data-pane="decisions">🏗️ Decisions</button>
+      <button class="nav-btn" data-pane="test">🏁 Final Test (20)</button>
+    </nav>
+
+    <!-- MAIN -->
+    <main class="card p-4 md:p-5 min-h-[620px]">
+
+      <!-- ARTICLE -->
+      <section id="pane-article" class="fade-in">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-2 mb-3">
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 uppercase">
+            Madrid-Atocha Expansion
+          </h2>
+          <div class="flex flex-wrap gap-2">
+            <span class="pill pill-orange">Keywords</span>
+            <span class="pill pill-blue">Phrases</span>
+          </div>
+        </div>
+        <div id="article-detailed" class="space-y-3 text-slate-900"></div>
+      </section>
+
+      <!-- SUMMARY -->
+      <section id="pane-summary" class="hidden fade-in">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-2 mb-3">
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 uppercase">Engineer Summary</h2>
+          <span class="pill pill-orange">Clues + Phrases for discussion</span>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <div class="mini-header mb-2">Summary clues (reconstruct the article)</div>
+            <div id="summary-accordion" class="space-y-2"></div>
+          </div>
+
+          <div class="sticky">
+            <div class="mini-header mb-2">Useful expressions (Problem → Solution)</div>
+
+            <div class="space-y-2">
+              <div class="border border-slate-200 bg-white rounded-2xl p-3">
+                <div class="font-black text-slate-900 mb-1">Explain the problem</div>
+                <div class="space-y-2 font-semibold text-slate-900">
+                  <div>• <span class="ph">The main problem was that…</span></div>
+                  <div>• <span class="ph">This was difficult because…</span></div>
+                  <div>• <span class="ph">The site was constrained by…</span></div>
+                </div>
+              </div>
+
+              <div class="border border-slate-200 bg-white rounded-2xl p-3">
+                <div class="font-black text-slate-900 mb-1">Explain the solution</div>
+                <div class="space-y-2 font-semibold text-slate-900">
+                  <div>• <span class="ph">The solution was to…</span></div>
+                  <div>• <span class="ph">This was implemented due to…</span></div>
+                  <div>• <span class="ph">As a result, we achieved…</span></div>
+                </div>
+              </div>
+
+              <div class="border border-slate-200 bg-slate-50 rounded-2xl p-3">
+                <div class="font-black text-slate-900 mb-1">Discussion tip</div>
+                <div class="text-slate-700 font-semibold">
+                  Use the clues on the left + the phrases here to present the project as a short engineering story.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VOCAB -->
+      <section id="pane-vocab" class="hidden fade-in">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-3">
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 uppercase">20 Keywords</h2>
+          <div class="text-slate-600 font-bold">Tap the card to flip • Use Next/Prev</div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <div id="flashcard" class="flashcard">
+            <div class="flash-inner">
+              <div class="flash-front"><span id="card-term">Term</span></div>
+              <div class="flash-back"><span id="card-def">Definition</span></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between mt-3">
+            <button id="btn-prev" class="nav-btn">← Prev</button>
+            <button id="btn-reset" class="nav-btn">Reset</button>
+            <button id="btn-next" class="nav-btn active">Next →</button>
+          </div>
+          <div id="progress" class="mt-2 font-mono text-sm text-slate-600">Term 1 / 20</div>
+        </div>
+      </section>
+
+      <!-- PRACTICE -->
+      <section id="pane-practice" class="hidden fade-in">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-3">
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 uppercase">Practice: Keyword in Context</h2>
+          <div id="p-count" class="pill pill-blue">1 / 20</div>
+        </div>
+
+        <div class="practice-shell">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+            <div class="lg:col-span-5">
+              <div class="mini-header mb-2">Instruction</div>
+              <div class="practice-instr">
+                <p>Choose the keyword that best completes the sentence.</p>
+                <p class="text-slate-700 font-semibold mt-1">Focus on meaning. Use the project context.</p>
+              </div>
+
+              <div class="mini-header mt-4 mb-2">Example sentence</div>
+              <div id="practice-example" class="practice-example"></div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <div class="mini-header mb-2">Options</div>
+              <div id="practice-opts" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+
+              <div id="practice-fb" class="reveal"></div>
+
+              <div class="flex justify-between mt-4 pt-3 border-t border-slate-200">
+                <button id="p-prev" class="nav-btn">❮ Prev</button>
+                <div class="flex gap-2">
+                  <button id="p-reset" class="nav-btn">Reset</button>
+                  <button id="p-reset-all" class="nav-btn">Reset All</button>
+                </div>
+                <button id="p-next" class="nav-btn active">Next ❯</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- GRAMMAR (per-sentence check + reveal) -->
+      <section id="pane-grammar" class="hidden fade-in">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-3">
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 uppercase">Grammar: Passive Voice</h2>
+          <span class="pill pill-blue">Rewrite 10 sentences</span>
+        </div>
+
+        <details open>
+          <summary>How to form the passive <span class="acc-icon">+</span></summary>
+          <div class="acc-body space-y-2">
+            <div><span class="ph">Form:</span> <span class="kw">be</span> + <span class="kw">past participle</span> (was / were + V3)</div>
+            <div class="text-slate-700 font-semibold">Example: Engineers scanned the site → The site <span class="ph">was scanned</span>.</div>
+          </div>
+        </details>
+
+        <div class="mt-3 border border-slate-200 rounded-2xl p-4 bg-white">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+            <div class="mini-header">Task controls</div>
+            <div class="flex gap-2">
+              <button id="gr-reveal-all" class="nav-btn">Reveal All Solutions</button>
+              <button id="gr-reset" class="nav-btn">Reset</button>
+            </div>
+          </div>
+
+          <div id="rewrite-list" class="mt-3 space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- DECISIONS -->
+      <section id="pane-decisions" class="hidden fade-in">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-2 mb-3">
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 uppercase">Engineer Decisions</h2>
+          <span class="pill pill-orange">Decide + explain</span>
+        </div>
+
+        <details>
+          <summary>How to do this task (quick instructions) <span class="acc-icon">+</span></summary>
+          <div class="acc-body space-y-2">
+            <div>1) Read the <span class="kw">Problem</span> box.</div>
+            <div>2) Choose the best <span class="ph">engineering solution</span> (you can change your choice).</div>
+            <div>3) Open <span class="ph">Explain</span> to compare your reasoning with the model answer.</div>
+          </div>
+        </details>
+
+        <div id="decisions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3"></div>
+      </section>
+
+      <!-- FINAL TEST -->
+      <section id="pane-test" class="hidden fade-in">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-3">
+          <h2 class="text-3xl md:text-4xl font-black text-slate-900 uppercase">Final Test</h2>
+          <div id="t-count" class="pill pill-blue">1 / 20</div>
+        </div>
+
+        <div class="border border-slate-200 rounded-2xl p-4 bg-white">
+          <div class="q-box">
+            <div class="lbl">Question</div>
+            <div id="final-q" class="qtext">Question...</div>
+          </div>
+
+          <div class="options-gap">
+            <div class="mini-header mb-2">Choose an answer (you can change your choice)</div>
+            <div id="final-opts" class="space-y-2"></div>
+          </div>
+
+          <div id="final-fb" class="reveal"></div>
+
+          <div class="flex justify-between mt-4 pt-3 border-t border-slate-200">
+            <button id="t-prev" class="nav-btn">❮ Prev</button>
+            <div class="flex gap-2">
+              <button id="t-reset" class="nav-btn">Reset</button>
+              <button id="t-reset-all" class="nav-btn">Reset All</button>
+            </div>
+            <button id="t-next" class="nav-btn active">Next ❯</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // ---------- Highlight helpers ----------
+    const KEYWORDS = [
+      "prefabrication","prefabricated","in-situ","BIM","laser scanning","point cloud","micropiles","girders","columns",
+      "deck","joint","wet joint","tolerance","accuracy","assembly","crane","clearance","modular","coordination","logistics","installation","safety"
+    ];
+    const PHRASES = [
+      "was selected","was surveyed","was integrated","was installed","was prefabricated","was modelled","was planned","was assembled"
+    ];
+    function escapeRE(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+    function highlightAll(html){
+      let out = html;
+      [...KEYWORDS].sort((a,b)=>b.length-a.length).forEach(k=>{
+        const re = new RegExp(`\\b${escapeRE(k)}\\b`, "gi");
+        out = out.replace(re, (m)=>`<span class="kw">${m}</span>`);
+      });
+      [...PHRASES].sort((a,b)=>b.length-a.length).forEach(p=>{
+        const re = new RegExp(`\\b${escapeRE(p)}\\b`, "gi");
+        out = out.replace(re, (m)=>`<span class="ph">${m}</span>`);
+      });
+      return out;
+    }
+    function shuffle(arr){
+      return arr.map(v=>({v,r:Math.random()})).sort((a,b)=>a.r-b.r).map(x=>x.v);
+    }
+
+    // ---------- Single article data ----------
+    const article = {
+      hero: "b2.jpg",
+      detailedArticle: [
+        { h:"Project Context", p:`Madrid-Atocha is a very busy railway station. Two new high-speed tracks had to cross above active commuter lines. Train traffic could not stop, so work time was limited to short closures.` },
+        { h:"Original Plan and Constraints", p:`The original solution used in-situ concrete construction. However, the site was congested with railway systems, limited access, and strict safety requirements. There was not enough time for large on-site work during the closures.` },
+        { h:"Switch to Industrialization", p:`The approach was selected due to the need to reduce on-site time. A prefabricated system was chosen: columns and beams were prefabricated off-site and assembled quickly. Micropiles were used to reduce equipment size.` },
+        { h:"BIM + Laser Scanning", p:`The site was surveyed using laser scanning to create a point cloud. The data was integrated into BIM for coordination and accuracy. This helps prefabricated elements fit with tight tolerance and reduces rework.` },
+        { h:"Assembly, Lifting, and Safety", p:`Heavy elements require crane planning and careful logistics. Some elements may need segmentation and a wet joint to manage lift limits. Safety and clearance checks are critical near active rail lines.` }
+      ],
+      engineerSummary: [
+        { h:"Context", p:"Busy station. New high-speed tracks cross above active commuter lines. Closures are short." },
+        { h:"Problem", p:"In-situ construction needs time and space. The site is congested with railway systems and strict safety constraints." },
+        { h:"Solution", p:"Prefabrication + modular assembly. Columns and beams are produced off-site and installed quickly. Micropiles reduce equipment size." },
+        { h:"BIM workflow", p:"Laser scanning → point cloud → BIM model for accuracy, coordination, and fit-up checks." },
+        { h:"Results", p:"Less on-site time, improved safety, higher quality, and a repeatable method for future railway projects." }
+      ],
+      vocab: [
+        { t:"Prefabrication", d:"Building parts in a factory before site installation.", ex:"Prefabrication reduced on-site work during weekend closures." },
+        { t:"Prefabricated", d:"Made off-site and delivered for assembly.", ex:"Prefabricated beams were lifted into place by crane." },
+        { t:"In-situ", d:"Built directly on the construction site.", ex:"In-situ concrete work was too slow for short closures." },
+        { t:"BIM", d:"A digital model used to plan and coordinate construction.", ex:"BIM helped coordinate the new elements with existing structures." },
+        { t:"Laser Scanning", d:"Technology used to measure structures in 3D.", ex:"Laser scanning captured the real geometry of the old structure." },
+        { t:"Point Cloud", d:"A 3D set of measured points from scanning.", ex:"The point cloud was used to verify dimensions before fabrication." },
+        { t:"Micropiles", d:"Small piles used where space or access is limited.", ex:"Micropiles were installed because large drilling rigs could not enter." },
+        { t:"Girders", d:"Main horizontal beams that carry loads.", ex:"Steel girders transferred loads to the supports." },
+        { t:"Columns", d:"Vertical elements that carry loads.", ex:"Columns carried the deck loads down to the foundations." },
+        { t:"Deck", d:"Top slab/platform that carries load above.", ex:"The deck was designed to support railway loads safely." },
+        { t:"Joint", d:"A connection area between elements.", ex:"A joint connected the prefabricated beam to the support." },
+        { t:"Wet Joint", d:"A joint concreted on site to connect segments.", ex:"A wet joint was cast on site to connect beam segments." },
+        { t:"Tolerance", d:"Allowed limit of dimensional variation.", ex:"Tight tolerance meant the parts had to fit without adjustment." },
+        { t:"Accuracy", d:"How close to correct position/size something is.", ex:"Accuracy was improved using point cloud measurements." },
+        { t:"Assembly", d:"Putting prefabricated parts together on site.", ex:"Assembly was planned to fit into short track closures." },
+        { t:"Crane", d:"A lifting machine for heavy elements.", ex:"A crane lifted the 24-tonne beam into position." },
+        { t:"Clearance", d:"Safe distance between trains and structures.", ex:"Clearance checks ensured trains could pass safely under the new structure." },
+        { t:"Modular", d:"Built from repeatable sections.", ex:"A modular system allowed faster installation and repeatability." },
+        { t:"Coordination", d:"Checking compatibility across teams/systems.", ex:"Coordination in BIM reduced clashes with cables and equipment." },
+        { t:"Logistics", d:"Planning transport, storage, and movement timing.", ex:"Logistics planning reduced delays during installation windows." }
+      ],
+      rewritePassive: [
+        { active:"Engineers used laser scanning to measure the site.", passive:"The site was measured using laser scanning." },
+        { active:"The team created a point cloud from the scans.", passive:"A point cloud was created from the scans." },
+        { active:"Engineers integrated the scan data into BIM.", passive:"The scan data was integrated into BIM." },
+        { active:"The team chose a prefabricated system for faster installation.", passive:"A prefabricated system was chosen for faster installation." },
+        { active:"Workers assembled columns and beams on site.", passive:"Columns and beams were assembled on site." },
+        { active:"The crew used micropiles to reduce equipment size.", passive:"Micropiles were used to reduce equipment size." },
+        { active:"Engineers planned crane positions in advance.", passive:"Crane positions were planned in advance." },
+        { active:"The team performed clearance checks near active lines.", passive:"Clearance checks were performed near active lines." },
+        { active:"Engineers managed lift limits with segmentation and wet joints.", passive:"Lift limits were managed with segmentation and wet joints." },
+        { active:"The team improved safety by reducing on-site time.", passive:"Safety was improved by reducing on-site time." }
+      ],
+      decisions: [
+        {
+          title:"Decision 1 — Keep trains running",
+          context:"Constraint: active rail lines + short closures",
+          q:"What is the best construction strategy?",
+          choices:[
+            { text:"Use in-situ concrete casting above the tracks.", correct:false, fb:"Too slow and risky during short closures." },
+            { text:"Use prefabricated elements and assemble quickly during closures.", correct:true, fb:"Correct: minimizes track occupation time." },
+            { text:"Extend the closure period to allow continuous on-site work.", correct:false, fb:"Not feasible at a major station with live operations." }
+          ],
+          revealQ:"How does prefabrication support safety?",
+          revealA:"It reduces time working near live railway systems and allows controlled quality checks before installation."
+        },
+        {
+          title:"Decision 2 — Fit-up accuracy",
+          context:"Constraint: millimetric fit + tight tolerance",
+          q:"What should you do before fabrication?",
+          choices:[
+            { text:"Rely only on legacy drawings and typical details.", correct:false, fb:"Existing geometry can differ from drawings." },
+            { text:"Laser scan and update the BIM model before fabrication.", correct:true, fb:"Correct: point cloud + BIM supports accurate fit." },
+            { text:"Fabricate first and adjust components on site.", correct:false, fb:"On-site adjustment is limited and increases risk." }
+          ],
+          revealQ:"Why is a point cloud useful?",
+          revealA:"It captures real 3D geometry so prefabricated components match the existing structure."
+        },
+        {
+          title:"Decision 3 — Crane limitation",
+          context:"Constraint: heavy lifts + limited crane capacity",
+          q:"A beam is too heavy for the available crane. What is best?",
+          choices:[
+            { text:"Split the beam into segments and connect with a wet joint on site.", correct:true, fb:"Correct: reduces lift load and keeps structural continuity." },
+            { text:"Increase the lift radius and attempt a single lift.", correct:false, fb:"Unsafe and outside approved lifting limits." },
+            { text:"Remove operational constraints to bring larger equipment.", correct:false, fb:"Often impossible when rail operations must continue." }
+          ],
+          revealQ:"What is the main risk if crane limits are ignored?",
+          revealA:"High safety risk (overload/instability) and major schedule disruption during short closures."
+        },
+        {
+          title:"Decision 4 — Planning + coordination",
+          context:"Constraint: congested site + complex sequence",
+          q:"What improves reliability most?",
+          choices:[
+            { text:"Proceed with site installation and solve conflicts during construction.", correct:false, fb:"This increases rework and safety exposure." },
+            { text:"Plan sequence, logistics, and clashes in BIM before installation.", correct:true, fb:"Correct: fewer surprises and safer execution." },
+            { text:"Increase crew size to compress the schedule.", correct:false, fb:"More people can increase risk and coordination issues." }
+          ],
+          revealQ:"How does BIM support logistics?",
+          revealA:"It helps plan transport routes, crane positions, installation sequences, and safe closure windows."
+        }
+      ],
+      finalTest: [
+        { q:"What is prefabrication?", a:"Building parts in a factory before site installation.", o:[
+          "Casting all elements in-situ with traditional formwork.",
+          "Building parts in a factory before site installation.",
+          "Applying façade cladding after structural completion."
+        ]},
+        { q:"What does BIM help with most?", a:"Planning and coordination with a digital model.", o:[
+          "Planning and coordination with a digital model.",
+          "Choosing paint systems for corrosion protection.",
+          "Replacing structural checks with visual inspection only."
+        ]},
+        { q:"Why use laser scanning?", a:"To measure the site in 3D accurately.", o:[
+          "To measure the site in 3D accurately.",
+          "To increase concrete curing speed during closures.",
+          "To eliminate the need for dimensional tolerance checks."
+        ]},
+        { q:"What is a point cloud?", a:"A 3D set of measured points from scanning.", o:[
+          "A 3D set of measured points from scanning.",
+          "A reinforcement schedule for a concrete deck.",
+          "A set of architectural elevations for approvals."
+        ]},
+        { q:"Why use micropiles?", a:"To work with limited space and smaller equipment.", o:[
+          "To work with limited space and smaller equipment.",
+          "To increase span length without redesign.",
+          "To avoid surveying and setting out work."
+        ]},
+        { q:"What is tolerance?", a:"Allowed limit of dimensional variation.", o:[
+          "Allowed limit of dimensional variation.",
+          "A waterproofing layer at deck joints.",
+          "A temporary propping frame for formwork."
+        ]},
+        { q:"What is logistics?", a:"Planning transport, storage, and movement timing.", o:[
+          "Planning transport, storage, and movement timing.",
+          "Selecting architectural finishes for public areas.",
+          "Specifying concrete mix design for durability class."
+        ]},
+        { q:"What is clearance?", a:"Safe distance between trains and structures.", o:[
+          "Safe distance between trains and structures.",
+          "A protective coating thickness on steel members.",
+          "A type of elastomeric bearing for bridges."
+        ]},
+        { q:"What is modular?", a:"Built from repeatable sections.", o:[
+          "Built from repeatable sections.",
+          "Built only with cast-in-place concrete.",
+          "Built without structural connections."
+        ]},
+        { q:"What is assembly?", a:"Putting prefabricated parts together on site.", o:[
+          "Putting prefabricated parts together on site.",
+          "Developing the architectural concept design.",
+          "Testing weld procedure specifications in the yard."
+        ]},
+        { q:"Why was in-situ construction difficult at Madrid-Atocha?", a:"Because space and time were limited and trains kept running.", o:[
+          "Because space and time were limited and trains kept running.",
+          "Because the station had no operational constraints.",
+          "Because components could be stored on site long-term."
+        ]},
+        { q:"What was the main goal of using prefabrication?", a:"To reduce time and risk on site during closures.", o:[
+          "To reduce time and risk on site during closures.",
+          "To increase on-site casting during closures.",
+          "To avoid coordination with existing railway systems."
+        ]},
+        { q:"Which tool gives real geometry of existing structures?", a:"Laser scanning.", o:[
+          "Laser scanning.",
+          "Concept renderings and visualisations.",
+          "Typical detail drawings from standards."
+        ]},
+        { q:"Why is BIM important for prefabrication?", a:"It helps ensure accurate fit and coordination.", o:[
+          "It helps ensure accurate fit and coordination.",
+          "It removes the need for lifting plans and method statements.",
+          "It replaces structural verification for load capacity."
+        ]},
+        { q:"Which element is vertical and carries loads?", a:"Columns.", o:[
+          "Deck",
+          "Columns",
+          "Expansion joint"
+        ]},
+        { q:"Which element is horizontal and carries loads?", a:"Girders.", o:[
+          "Girders",
+          "Columns",
+          "Micropiles"
+        ]},
+        { q:"What is a wet joint?", a:"A joint concreted on site to connect segments.", o:[
+          "A joint concreted on site to connect segments.",
+          "A waterproof membrane installed under ballast.",
+          "A bolted splice plate installed only in the fabrication yard."
+        ]},
+        { q:"What is the best reason to plan crane work carefully?", a:"To reduce safety risk and keep to short closure windows.", o:[
+          "To reduce safety risk and keep to short closure windows.",
+          "To maximise on-site wet concrete operations during closures.",
+          "To avoid checking lift limits and exclusion zones."
+        ]},
+        { q:"Which is the best definition of accuracy?", a:"How close something is to the correct position or size.", o:[
+          "How close something is to the correct position or size.",
+          "How thick a protective coating is on steel members.",
+          "How many architectural features are added to a façade."
+        ]},
+        { q:"Which statement is true about the project?", a:"Train traffic could not be stopped, so work time was limited.", o:[
+          "Train traffic could not be stopped, so work time was limited.",
+          "Rail operations were stopped for several months.",
+          "The project required no coordination with existing systems."
+        ]}
+      ]
+    };
+
+    // ---------- State ----------
+    let vocabIdx = 0;
+    let practiceIdx = 0;
+    let practiceAnswered = [];
+    let rewriteAnswers = [];
+    let decisionSelections = [];
+    let testIdx = 0;
+    let testSelections = [];
+
+    // ---------- Elements ----------
+    const articleDetailed = document.getElementById("article-detailed");
+    const summaryAcc = document.getElementById("summary-accordion");
+
+    // Flashcards
+    const flash = document.getElementById("flashcard");
+    const cardTerm = document.getElementById("card-term");
+    const cardDef  = document.getElementById("card-def");
+    const progress = document.getElementById("progress");
+    const btnPrev  = document.getElementById("btn-prev");
+    const btnNext  = document.getElementById("btn-next");
+    const btnReset = document.getElementById("btn-reset");
+
+    // Practice
+    const pCount = document.getElementById("p-count");
+    const practiceExample = document.getElementById("practice-example");
+    const practiceOpts = document.getElementById("practice-opts");
+    const practiceFb = document.getElementById("practice-fb");
+    const pPrev = document.getElementById("p-prev");
+    const pNext = document.getElementById("p-next");
+    const pReset = document.getElementById("p-reset");
+    const pResetAll = document.getElementById("p-reset-all");
+
+    // Grammar rewrite
+    const rewriteList = document.getElementById("rewrite-list");
+    const grRevealAll = document.getElementById("gr-reveal-all");
+    const grReset = document.getElementById("gr-reset");
+
+    // Decisions
+    const decisionsGrid = document.getElementById("decisions-grid");
+
+    // Final test
+    const tCount = document.getElementById("t-count");
+    const finalQ = document.getElementById("final-q");
+    const finalOpts = document.getElementById("final-opts");
+    const finalFb = document.getElementById("final-fb");
+    const tPrev = document.getElementById("t-prev");
+    const tNext = document.getElementById("t-next");
+    const tReset = document.getElementById("t-reset");
+    const tResetAll = document.getElementById("t-reset-all");
+
+    // ---------- Navigation ----------
+    function showPane(pane){
+      document.querySelectorAll("main > section").forEach(s=>s.classList.add("hidden"));
+      document.querySelectorAll("nav .nav-btn").forEach(b=>b.classList.remove("active"));
+      document.getElementById(`pane-${pane}`).classList.remove("hidden");
+      document.querySelector(`[data-pane="${pane}"]`).classList.add("active");
+    }
+    document.querySelectorAll("nav .nav-btn").forEach(btn=>{
+      btn.addEventListener("click", ()=> showPane(btn.dataset.pane));
+    });
+
+    // ---------- Render: Article ----------
+    function renderArticle(){
+      articleDetailed.innerHTML = article.detailedArticle.map(sec=>`
+        <div class="border border-slate-200 rounded-2xl p-3 bg-white">
+          <div class="text-xl font-black text-slate-900 mb-1">${sec.h}</div>
+          <div class="text-slate-900 font-semibold">${highlightAll(sec.p)}</div>
+        </div>
+      `).join("");
+    }
+
+    // ---------- Render: Summary ----------
+    function renderSummary(){
+      summaryAcc.innerHTML = article.engineerSummary.map(it=>`
+        <details open>
+          <summary>${it.h} <span class="acc-icon">+</span></summary>
+          <div class="acc-body">${highlightAll(it.p)}</div>
+        </details>
+      `).join("");
+    }
+
+    // ---------- Flashcard ----------
+    function renderFlashcard(){
+      const item = article.vocab[vocabIdx];
+      cardTerm.textContent = item.t;
+      cardDef.innerHTML = `${item.d}<br><br><span class="ph">Example:</span> ${item.ex}`;
+      progress.textContent = `Term ${vocabIdx+1} / ${article.vocab.length}`;
+      flash.classList.remove("flipped");
+    }
+
+    // ---------- Practice ----------
+    function makePracticeItem(idx){
+      const v = article.vocab[idx];
+      const other = article.vocab.map(x=>x.t).filter(t=>t !== v.t);
+      const distractors = shuffle(other).slice(0,3);
+      const options = shuffle([v.t, ...distractors]).slice(0,4);
+      const sentence = v.ex.replace(new RegExp(`\\b${escapeRE(v.t)}\\b`, "i"), `<span class="blank">_____</span>`);
+      return { sentence, options, answer:v.t };
+    }
+
+    function renderPractice(){
+      pCount.textContent = `${practiceIdx+1} / ${article.vocab.length}`;
+      const item = makePracticeItem(practiceIdx);
+      const v = article.vocab[practiceIdx];
+
+      practiceExample.innerHTML = item.sentence;
+
+      practiceOpts.innerHTML = item.options.map((opt,i)=>`
+        <button type="button" class="opt-practice"
+          data-psel="${encodeURIComponent(opt)}"
+          data-pcor="${encodeURIComponent(item.answer)}">
+          <span>${opt}</span>
+          <span class="opt-tag">Option ${i+1}</span>
+        </button>
+      `).join("");
+
+      practiceFb.style.display = "none";
+      practiceFb.className = "reveal";
+
+      if (practiceAnswered[practiceIdx]){
+        const { correct, correctText } = practiceAnswered[practiceIdx];
+        practiceFb.style.display = "block";
+        practiceFb.className = `reveal ${correct ? "fb-good" : "fb-bad"}`;
+        practiceFb.textContent = correct ? `✓ ${v.t} — ${v.d}` : `✗ Incorrect — correct: ${correctText}. ${v.d}`;
+        practiceOpts.querySelectorAll("button").forEach(b=>b.disabled = true);
+      }
+    }
+
+    practiceOpts.addEventListener("click", (e)=>{
+      const btn = e.target.closest("button[data-psel]");
+      if (!btn) return;
+
+      const selected = decodeURIComponent(btn.dataset.psel);
+      const correct = decodeURIComponent(btn.dataset.pcor);
+      const v = article.vocab[practiceIdx];
+
+      const ok = selected === correct;
+      practiceAnswered[practiceIdx] = { correct: ok, correctText: correct };
+
+      practiceFb.style.display = "block";
+      practiceFb.className = `reveal ${ok ? "fb-good" : "fb-bad"}`;
+      practiceFb.textContent = ok ? `✓ ${v.t} — ${v.d}` : `✗ Incorrect — correct: ${v.t}. ${v.d}`;
+
+      practiceOpts.querySelectorAll("button").forEach(b=>b.disabled = true);
+    });
+
+    pNext.addEventListener("click", ()=>{
+      practiceIdx = Math.min(article.vocab.length-1, practiceIdx+1);
+      renderPractice();
+    });
+    pPrev.addEventListener("click", ()=>{
+      practiceIdx = Math.max(0, practiceIdx-1);
+      renderPractice();
+    });
+    pReset.addEventListener("click", ()=>{
+      delete practiceAnswered[practiceIdx];
+      renderPractice();
+    });
+    pResetAll.addEventListener("click", ()=>{
+      practiceAnswered = new Array(article.vocab.length).fill(null);
+      practiceIdx = 0;
+      renderPractice();
+    });
+
+    // ---------- Grammar rewrite (per sentence check + reveal) ----------
+    function norm(s){
+      return (s||"").toLowerCase().replace(/\s+/g," ").replace(/[.,!?]/g,"").trim();
+    }
+
+    function renderRewrite(){
+      rewriteAnswers = new Array(article.rewritePassive.length).fill("");
+
+      rewriteList.innerHTML = article.rewritePassive.map((t,i)=>`
+        <div class="row">
+          <div class="mini-header mb-2">Active sentence ${i+1}</div>
+          <div class="a">${highlightAll(t.active)}</div>
+
+          <div class="mini-header mt-3 mb-2">Write the passive sentence</div>
+          <textarea data-ri="${i}" placeholder="Type your passive sentence here..."></textarea>
+
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button class="nav-btn active" data-check-one="${i}">Check</button>
+            <button class="nav-btn" data-reveal-one="${i}">Reveal</button>
+            <button class="nav-btn" data-reset-one="${i}">Reset</button>
+          </div>
+
+          <div id="r-fb-${i}" class="reveal"></div>
+
+          <div id="r-sol-${i}" class="sol mono fb-good">
+            <div style="font-family:var(--mono); font-weight:900;">Solution:</div>
+            <div>${highlightAll(t.passive)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    rewriteList.addEventListener("input", (e)=>{
+      const ta = e.target.closest("textarea[data-ri]");
+      if (!ta) return;
+      const i = parseInt(ta.dataset.ri,10);
+      rewriteAnswers[i] = ta.value;
+      const fb = document.getElementById(`r-fb-${i}`);
+      if (fb) fb.style.display = "none";
+    });
+
+    rewriteList.addEventListener("click", (e)=>{
+      const checkBtn = e.target.closest("button[data-check-one]");
+      const revealBtn = e.target.closest("button[data-reveal-one]");
+      const resetBtn = e.target.closest("button[data-reset-one]");
+
+      if (checkBtn){
+        const i = parseInt(checkBtn.getAttribute("data-check-one"), 10);
+        const user = norm(rewriteAnswers[i]);
+        const model = norm(article.rewritePassive[i].passive);
+
+        const ok = user === model || (user.includes("was") || user.includes("were"));
+        const fb = document.getElementById(`r-fb-${i}`);
+        fb.style.display = "block";
+        fb.className = `reveal ${ok ? "fb-good" : "fb-bad"}`;
+        fb.textContent = ok ? "✓ Looks good" : "✗ Not correct — click Reveal to compare";
+        return;
+      }
+
+      if (revealBtn){
+        const i = parseInt(revealBtn.getAttribute("data-reveal-one"), 10);
+        const sol = document.getElementById(`r-sol-${i}`);
+        sol.style.display = (sol.style.display === "block") ? "none" : "block";
+        return;
+      }
+
+      if (resetBtn){
+        const i = parseInt(resetBtn.getAttribute("data-reset-one"), 10);
+        rewriteAnswers[i] = "";
+        const ta = rewriteList.querySelector(`textarea[data-ri="${i}"]`);
+        if (ta) ta.value = "";
+        const fb = document.getElementById(`r-fb-${i}`);
+        if (fb) fb.style.display = "none";
+        const sol = document.getElementById(`r-sol-${i}`);
+        if (sol) sol.style.display = "none";
+        return;
+      }
+    });
+
+    grRevealAll.addEventListener("click", ()=>{
+      article.rewritePassive.forEach((t,i)=>{
+        const sol = document.getElementById(`r-sol-${i}`);
+        if (sol) sol.style.display = "block";
+      });
+    });
+
+    grReset.addEventListener("click", ()=>{
+      renderRewrite();
+    });
+
+    // ---------- Decisions ----------
+    function renderDecisions(){
+      decisionSelections = new Array(article.decisions.length).fill(null);
+
+      decisionsGrid.innerHTML = article.decisions.map((sim,si)=>`
+        <div class="decision-card" data-decision="${si}">
+          <div class="decision-head">
+            <div>
+              <div class="font-black text-slate-900 text-xl">${sim.title}</div>
+              <div class="decision-context">${sim.context}</div>
+            </div>
+            <span class="pill pill-orange">Decision</span>
+          </div>
+
+          <div class="problem-box">
+            <div class="lbl">Problem</div>
+            <div class="txt">${highlightAll(sim.q)}</div>
+          </div>
+
+          <div class="choices-box">
+            <div class="lbl">Choose a solution (change anytime)</div>
+            <div class="space-y-2">
+              ${sim.choices.map((c,ci)=>`
+                <button type="button" class="opt" data-si="${si}" data-ci="${ci}">
+                  ${highlightAll(c.text)}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div id="dfb-${si}" class="reveal"></div>
+
+          <div class="explain-box">
+            <div class="lbl">Explain</div>
+            <div class="q">${highlightAll(sim.revealQ)}</div>
+            <button type="button" class="nav-btn active mt-3" data-reveal="${si}">Reveal Model Answer</button>
+            <div id="dans-${si}" class="reveal fb-good mt-2">${highlightAll(sim.revealA)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    decisionsGrid.addEventListener("click", (e)=>{
+      const choiceBtn = e.target.closest("button[data-si][data-ci]");
+      if (choiceBtn){
+        const si = parseInt(choiceBtn.dataset.si,10);
+        const ci = parseInt(choiceBtn.dataset.ci,10);
+        const sim = article.decisions[si];
+        const c = sim.choices[ci];
+
+        decisionSelections[si] = ci;
+
+        const card = choiceBtn.closest(".decision-card");
+        card.querySelectorAll("button.opt[data-si]").forEach(b=>b.classList.remove("selected"));
+        choiceBtn.classList.add("selected");
+
+        const fb = document.getElementById(`dfb-${si}`);
+        fb.style.display = "block";
+        fb.className = `reveal ${c.correct ? "fb-good" : "fb-bad"}`;
+        fb.textContent = c.correct ? `✓ Correct: ${c.fb}` : `✗ Not best: ${c.fb}`;
+        return;
+      }
+
+      const revealBtn = e.target.closest("button[data-reveal]");
+      if (revealBtn){
+        const si = parseInt(revealBtn.dataset.reveal,10);
+        const ans = document.getElementById(`dans-${si}`);
+        ans.style.display = (ans.style.display === "block") ? "none" : "block";
+      }
+    });
+
+    // ---------- Final Test ----------
+    function renderFinal(){
+      tCount.textContent = `${testIdx+1} / ${article.finalTest.length}`;
+      const item = article.finalTest[testIdx];
+
+      finalQ.innerHTML = highlightAll(item.q);
+
+      finalOpts.innerHTML = shuffle(item.o).map(opt=>`
+        <button type="button" class="opt" data-tsel="${encodeURIComponent(opt)}" data-tcor="${encodeURIComponent(item.a)}">
+          ${highlightAll(opt)}
+        </button>
+      `).join("");
+
+      finalFb.style.display = "none";
+      finalFb.className = "reveal";
+      const saved = testSelections[testIdx];
+      if (saved?.selected){
+        finalOpts.querySelectorAll("button.opt").forEach(b=>{
+          if (decodeURIComponent(b.dataset.tsel) === saved.selected) b.classList.add("selected");
+        });
+        finalFb.style.display = "block";
+        finalFb.className = `reveal ${saved.correct ? "fb-good" : "fb-bad"}`;
+        finalFb.textContent = saved.correct ? "✓ Correct" : `✗ Incorrect — correct: ${saved.correctText}`;
+      }
+    }
+
+    finalOpts.addEventListener("click", (e)=>{
+      const btn = e.target.closest("button[data-tsel]");
+      if (!btn) return;
+
+      finalOpts.querySelectorAll("button.opt").forEach(b=>b.classList.remove("selected"));
+      btn.classList.add("selected");
+
+      const selected = decodeURIComponent(btn.dataset.tsel);
+      const correct = decodeURIComponent(btn.dataset.tcor);
+      const ok = selected === correct;
+
+      testSelections[testIdx] = { selected, correct: ok, correctText: correct };
+
+      finalFb.style.display = "block";
+      finalFb.className = `reveal ${ok ? "fb-good" : "fb-bad"}`;
+      finalFb.textContent = ok ? "✓ Correct" : `✗ Incorrect — correct: ${correct}`;
+    });
+
+    tNext.addEventListener("click", ()=>{
+      testIdx = Math.min(article.finalTest.length-1, testIdx+1);
+      renderFinal();
+    });
+    tPrev.addEventListener("click", ()=>{
+      testIdx = Math.max(0, testIdx-1);
+      renderFinal();
+    });
+    tReset.addEventListener("click", ()=>{
+      delete testSelections[testIdx];
+      renderFinal();
+    });
+    tResetAll.addEventListener("click", ()=>{
+      testSelections = new Array(article.finalTest.length).fill(null);
+      testIdx = 0;
+      renderFinal();
+    });
+
+    // ---------- Flashcards ----------
+    flash.addEventListener("click", ()=> flash.classList.toggle("flipped"));
+    btnNext.addEventListener("click", ()=>{
+      vocabIdx = (vocabIdx + 1) % article.vocab.length;
+      renderFlashcard();
+    });
+    btnPrev.addEventListener("click", ()=>{
+      vocabIdx = (vocabIdx - 1 + article.vocab.length) % article.vocab.length;
+      renderFlashcard();
+    });
+    btnReset.addEventListener("click", ()=>{
+      vocabIdx = 0;
+      renderFlashcard();
+    });
+
+    // ---------- Init ----------
+    function init(){
+      renderArticle();
+      renderSummary();
+
+      vocabIdx = 0;
+      renderFlashcard();
+
+      practiceIdx = 0;
+      practiceAnswered = new Array(article.vocab.length).fill(null);
+      renderPractice();
+
+      renderRewrite();
+
+      renderDecisions();
+
+      testIdx = 0;
+      testSelections = new Array(article.finalTest.length).fill(null);
+      renderFinal();
+
+      showPane("article");
+    }
+    init();
+  </script>
+</body>
+</html>
